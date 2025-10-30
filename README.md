@@ -17,7 +17,17 @@ uv add energo-data --optional parquet
 ## Configuration
 
 ```bash
+# Set Lambda endpoint
 energo-data config set endpoint https://your-lambda-url.lambda-url.us-east-1.on.aws/
+
+# Set API key (required for authentication)
+energo-data config set api_key ek_your-api-key
+```
+
+Configuration is stored in `~/.energo-data/config.yml`. Alternatively, use environment variables:
+```bash
+export ENERGO_ENDPOINT=https://your-lambda-url.lambda-url.us-east-1.on.aws/
+export ENERGO_API_KEY=ek_your-api-key
 ```
 
 ## Usage
@@ -46,7 +56,14 @@ energo-data fetch --dataset day_ahead_prices --start 2020-01-01 --end 2024-12-31
 ```python
 from energo_data import EnergoDataClient
 
-client = EnergoDataClient(endpoint="https://your-lambda-url...")
+# Initialize client (reads from config if not provided)
+client = EnergoDataClient()
+
+# Or provide credentials explicitly
+client = EnergoDataClient(
+    endpoint="https://your-lambda-url...",
+    api_key="ek_your-api-key"
+)
 
 # Fetch data as DataFrame
 df = client.get_data(

@@ -18,7 +18,11 @@ class EnergoDataClient:
     """Client for fetching energy time-series data."""
 
     def __init__(
-        self, endpoint: str | None = None, timeout: int = 300, config: Config | None = None
+        self,
+        endpoint: str | None = None,
+        timeout: int = 300,
+        config: Config | None = None,
+        api_key: str | None = None,
     ) -> None:
         """Initialize client.
 
@@ -26,15 +30,23 @@ class EnergoDataClient:
             endpoint: Lambda Function URL (if None, reads from config)
             timeout: Request timeout in seconds
             config: Configuration object (if None, creates default)
+            api_key: API key for authentication (if None, reads from config)
         """
         self.config = config or Config()
         self.endpoint = endpoint or self.config.get("endpoint")
+        self.api_key = api_key or self.config.get("api_key")
         self.timeout = timeout
 
         if not self.endpoint:
             raise ValueError(
                 "No endpoint configured. Set via constructor or run: "
                 "energo-data config set endpoint <url>"
+            )
+
+        if not self.api_key:
+            raise ValueError(
+                "No API key configured. Set via constructor or run: "
+                "energo-data config set api_key <your-key>"
             )
 
         self.retry_handler = RetryHandler(self)
@@ -77,8 +89,13 @@ class EnergoDataClient:
             "format": "json" if format == "dataframe" else format,
         }
 
+        # Add authentication header
+        headers = {"X-API-Key": self.api_key}
+
         # Try request
-        response = requests.get(self.endpoint, params=params, timeout=self.timeout)
+        response = requests.get(
+            self.endpoint, params=params, headers=headers, timeout=self.timeout
+        )
 
         # Handle rate limiting with auto-retry
         if response.status_code == 429 and auto_retry:
